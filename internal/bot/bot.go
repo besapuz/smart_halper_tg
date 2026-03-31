@@ -75,6 +75,7 @@ func (b *Bot) Stop() {
 	logrus.Info("Bot stopped")
 }
 
+// registerHandlers регистрирует все обработчики команд и сообщений
 func (b *Bot) registerHandlers() {
 	b.telegram.Handle("/start", b.handleStart)
 	b.telegram.Handle("/list", b.handleList)
@@ -87,6 +88,7 @@ func (b *Bot) registerHandlers() {
 	b.telegram.Handle(tele.OnText, b.handleText)
 }
 
+// handleStart обрабатывает команду /start, регистрирует пользователя
 func (b *Bot) handleStart(c tele.Context) error {
 	user := &storage.User{
 		TelegramID: c.Sender().ID,
@@ -110,6 +112,7 @@ func (b *Bot) handleStart(c tele.Context) error {
 		"Также вы можете отправить мне аудио или голосовое сообщение для расшифровки.")
 }
 
+// handleList обрабатывает команду /list, возвращает список всех встреч пользователя
 func (b *Bot) handleList(c tele.Context) error {
 	meetings, err := b.storage.GetMeetingsByUser(c.Sender().ID)
 	if err != nil {
@@ -135,6 +138,7 @@ func (b *Bot) handleList(c tele.Context) error {
 	return c.Send(sb.String())
 }
 
+// handleGet обрабатывает команду /get, возвращает транскрипцию встречи по ID
 func (b *Bot) handleGet(c tele.Context) error {
 	args := strings.Fields(c.Text())
 	if len(args) < 2 {
@@ -167,6 +171,7 @@ func (b *Bot) handleGet(c tele.Context) error {
 	return nil
 }
 
+// handleFind обрабатывает команду /find, ищет встречи по ключевым словам
 func (b *Bot) handleFind(c tele.Context) error {
 	args := strings.Fields(c.Text())
 	if len(args) < 2 {
@@ -207,6 +212,7 @@ func (b *Bot) handleFind(c tele.Context) error {
 	return nil
 }
 
+// handleChat обрабатывает команду /chat, отправляет вопрос в GigaChat
 func (b *Bot) handleChat(c tele.Context) error {
 	args := strings.Fields(c.Text())
 	if len(args) < 2 {
@@ -238,6 +244,7 @@ func (b *Bot) handleChat(c tele.Context) error {
 	return nil
 }
 
+// handleAsk обрабатывает команду /ask, задает вопрос по конкретной встрече
 func (b *Bot) handleAsk(c tele.Context) error {
 	args := strings.Fields(c.Text())
 	if len(args) < 3 {
@@ -281,6 +288,7 @@ func (b *Bot) handleAsk(c tele.Context) error {
 	return nil
 }
 
+// handleVoice обрабатывает голосовые сообщения, отправляет их на распознавание
 func (b *Bot) handleVoice(c tele.Context) error {
 	voice := c.Message().Voice
 	if voice == nil {
@@ -310,6 +318,7 @@ func (b *Bot) handleVoice(c tele.Context) error {
 	return c.Send("✅ Файл отправлен на обработку. Это может занять некоторое время...")
 }
 
+// handleAudio обрабатывает аудиофайлы, отправляет их на распознавание
 func (b *Bot) handleAudio(c tele.Context) error {
 	audio := c.Message().Audio
 	if audio == nil {
@@ -337,6 +346,7 @@ func (b *Bot) handleAudio(c tele.Context) error {
 	return c.Send("✅ Аудиофайл отправлен на обработку. Это может занять некоторое время...")
 }
 
+// handleText обрабатывает текстовые сообщения, не являющиеся командами
 func (b *Bot) handleText(c tele.Context) error {
 	if strings.HasPrefix(c.Text(), "/") {
 		return nil
@@ -383,6 +393,7 @@ func (b *Bot) downloadFile(fileID string) ([]byte, error) {
 	return data, nil
 }
 
+// startQueueProcessor запускает фоновую обработку очереди задач
 func (b *Bot) startQueueProcessor() {
 	go func() {
 		ticker := time.NewTicker(time.Duration(b.pollingInterval) * time.Second)
@@ -399,6 +410,7 @@ func (b *Bot) startQueueProcessor() {
 	}()
 }
 
+// processTasks обрабатывает задачи из очереди (распознавание, суммаризация, сохранение)
 func (b *Bot) processTasks() {
 	tasks := b.queue.GetPendingTasks()
 
@@ -455,6 +467,7 @@ func (b *Bot) processTasks() {
 	}
 }
 
+// sendMessage отправляет сообщение пользователю с автоматическим разбиением на части
 func (b *Bot) sendMessage(chatID int64, text string) {
 	chat := &tele.Chat{ID: chatID}
 
@@ -468,6 +481,7 @@ func (b *Bot) sendMessage(chatID int64, text string) {
 	}
 }
 
+// sendErrorMessage отправляет сообщение об ошибке с префиксом
 func (b *Bot) sendErrorMessage(chatID int64, text string) {
 	chat := &tele.Chat{ID: chatID}
 	b.telegram.Send(chat, "❌ "+text)
